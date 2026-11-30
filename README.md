@@ -276,19 +276,41 @@ They are usually created by the first local build (`just build`).
 
 ## Layout
 
-The `layout` directory contains a fork of [universal-layout](https://github.com/braindefender/universal-layout).
+This project uses a customized **Ortho Normal** variant of
+[Universal Layout](https://github.com/braindefender/universal-layout). The number row types digits without Shift and
+symbols with Shift. The macOS bundle provides separate English and Russian input sources with flag icons.
 
-Differences:
+### Generating keyboard layouts
 
-- split into two languages: Russian and English
-- flag icons added so the active layout is visible in the system
-- macOS only
+The commands require Git and Bun 1.4 or later. On the first run they fetch a pinned version of
+[klayde](https://github.com/braindefender/klayde) and generate layouts from [`en.toml`](layout/klayde/en.toml)
+and [`ru.toml`](layout/klayde/ru.toml):
+
+- **macOS:** `just layout-build` generates `local-build/layout/Universal.bundle`, preserving the input source
+  IDs and flag icons from the checked-in bundle. It does not overwrite or install that bundle.
+- **Windows:** `just layout-build --os=windows` generates `.klc` source files in `local-build/layout/windows/`.
+  The `.klc` files are source files, not layouts that can be installed directly.
+- **Linux:** `just layout-build --os=linux` generates XKB symbols files in `local-build/layout/linux/`.
+  Right Alt acts as AltGr. XKB cannot represent the `=>` and `->` ligatures as single keypresses, so those positions are
+  blank; type the two characters separately. The same limitation applies to the XKB Normal layout targeted by
+  [Wellum](https://github.com/braindefender/wellum).
+
+### Building and installing on Windows
+
+1. Generate the `.klc` files with `just layout-build --os=windows`.
+2. Install [Microsoft Keyboard Layout Creator (MSKLC)](https://www.microsoft.com/en-us/download/details.aspx?id=102134).
+3. In MSKLC, choose **File > Load Source File** and open a `.klc` file from `local-build/layout/windows/`.
+4. Choose **Project > Build DLL and Setup Package**. Repeat for each `.klc` file you want to install.
+5. Run the generated `setup.exe` for each layout.
+6. In Windows, open **Settings > Time & language > Language & region**, select the language, then **Language options >
+   Keyboards** to add/select the installed layout. Once added, you can also switch layouts with **Win+Space**.
 
 ### Installing Universal Layout
 
 On macOS:
 
-1. Copy `layout/macOS/Universal.bundle` to `~/Library/Keyboard Layouts`.
+1. Copy the checked-in `layout/macOS/Universal.bundle` or the generated `local-build/layout/Universal.bundle` to
+   `~/Library/Keyboard Layouts`. Use only one copy.
 2. Restart the computer or sign out and back in.
 3. Select the desired layout in System Settings > Keyboard > Input Sources.
 4. Remove the standard Russian and English layouts. [This guide](https://4te.me/post/flags-tray-macos/) explains how.

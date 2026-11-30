@@ -256,19 +256,42 @@ _(keymap image created with [caksoylar/keymap-drawer](https://github.com/caksoyl
 
 ## Раскладка
 
-В папке `layout` — форк [universal-layout](https://github.com/braindefender/universal-layout).
+В проекте используется адаптированный вариант **Ortho Normal**
+[Universal Layout](https://github.com/braindefender/universal-layout). Цифровой ряд вводит цифры без Shift,
+а символы — с Shift. В бандле macOS два отдельных источника ввода: английский и русский, каждый со своим флажком.
 
-Отличия:
+### Генерация раскладок
 
-- разделение на два языка: ru и en
-- добавлены иконки флажков, чтобы в системе было видно какая сейчас раскладка
-- раскладка только для macOS
+Нужны Git и Bun 1.4 или новее. При первом запуске команда скачает закреплённую версию
+[klayde](https://github.com/braindefender/klayde) и сгенерирует раскладки из [`en.toml`](layout/klayde/en.toml)
+и [`ru.toml`](layout/klayde/ru.toml):
+
+- **macOS:** `just layout-build` собирает `local-build/layout/Universal.bundle`, сохраняя идентификаторы источников
+  ввода и флажки. Исходный бандл не перезаписывается, новый не устанавливается.
+- **Windows:** `just layout-build --os=windows` создаёт исходники `.klc` в `local-build/layout/windows/`.
+  Файлы `.klc` — это исходники, их нельзя установить напрямую.
+- **Linux:** `just layout-build --os=linux` создаёт XKB-файлы в `local-build/layout/linux/`. В этих раскладках
+  правый Alt работает как AltGr. XKB не может представить лигатуры `=>` и `->` одним нажатием, поэтому эти позиции
+  пусты; вводите два символа отдельно. То же ограничение есть в целевой для [Wellum](https://github.com/braindefender/wellum)
+  раскладке XKB Normal.
+
+### Сборка и установка в Windows
+
+1. Сгенерируйте файлы `.klc` командой `just layout-build --os=windows`.
+2. Установите [Microsoft Keyboard Layout Creator (MSKLC)](https://www.microsoft.com/en-us/download/details.aspx?id=102134).
+3. В MSKLC выберите **File > Load Source File** и откройте `.klc` из `local-build/layout/windows/`.
+4. Выберите **Project > Build DLL and Setup Package**. Повторите для каждого файла `.klc`, который нужно установить.
+5. Запустите созданный для каждой раскладки `setup.exe`.
+6. В Windows откройте **Параметры > Время и язык > Язык и регион**, выберите язык, затем **Языковые параметры >
+   Клавиатуры**, чтобы добавить/выбрать установленную раскладку. После добавления раскладки можно также переключать
+   сочетанием **Win+Пробел**.
 
 ### Установка Universal Layout
 
 На macOS:
 
-1. Файл `layout/macOS/Universal.bundle` скопировать в `~/Library/Keyboard Layouts`.
+1. Скопировать в `~/Library/Keyboard Layouts` готовый `layout/macOS/Universal.bundle` или сгенерированный
+   `local-build/layout/Universal.bundle`. Использовать только одну копию.
 2. Перезагрузиться или перезайти в систему.
 3. Выбрать желаемую раскладку в Настройки системы > Клавиатура > Источники ввода.
 4. Удалить стандартные раскладки русского и английского языка. [Здесь](https://4te.me/post/flags-tray-macos/) описано как их удалить.

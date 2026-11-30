@@ -39,6 +39,10 @@ clean-all: clean clean-firmware
 draw *args:
     bash scripts/draw.sh {{ args }}
 
+# Generate keyboard layouts
+layout-build *args:
+    bash scripts/generate-layout.sh {{ args }}
+
 # Validate repo
 validate:
     bash scripts/validate.sh
