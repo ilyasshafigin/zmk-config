@@ -69,7 +69,7 @@ layers:
   - \
   - /
   - $$mdi:apple-keyboard-shift$$
-  - Alt+$$mdi:keyboard-space$$
+  - AltGr+$$mdi:keyboard-space$$
   - num
   - {t: '$$mdi:transfer$$', type: trans}
   - {t: '$$mdi:backspace$$', type: backspace}
@@ -291,7 +291,7 @@ layers:
   - '['
   - ']'
   - $$mdi:apple-keyboard-shift$$
-  - Alt+$$mdi:keyboard-space$$
+  - AltGr+$$mdi:keyboard-space$$
   - {t: '$$mdi:minus-circle-outline$$', type: none}
   - {t: '$$mdi:minus-circle-outline$$', type: none}
   - {t: '$$mdi:backspace$$', type: backspace}

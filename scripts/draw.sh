@@ -107,13 +107,10 @@ get_draw_args() {
 # ==========================
 # Draw one keymap
 # ==========================
-draw_one() {
+draw_one() (
   local kb="$1"
 
   local input="$DIR_CONFIG/$kb.keymap"
-  local yaml="$DIR_DRAW/$kb.yaml"
-  local svg="$DIR_DRAW/$kb.svg"
-  local png="$DIR_DRAW/$kb.png"
   local args="$(get_draw_args "$kb")"
 
   if [[ ! -f "$input" ]]; then
@@ -128,6 +125,12 @@ draw_one() {
   echo "  Args:  $args"
 
   mkdir -p "$DIR_DRAW"
+  local work_dir
+  work_dir="$(mktemp -d "$DIR_DRAW/.draw.XXXXXXXX")"
+  trap 'rm -rf -- "$work_dir"' EXIT
+  local yaml="$work_dir/$kb.yaml"
+  local svg="$work_dir/$kb.svg"
+  local png="$work_dir/$kb.png"
 
   keymap -c "$DRAW_CONFIG" parse -z "$input" >"$yaml"
   keymap -c "$DRAW_CONFIG" draw $args "$yaml" >"$svg"
@@ -137,11 +140,13 @@ draw_one() {
     --export-filename="$png" \
     "$svg"
 
-  echo "  ✓ $png"
-}
+  mv -- "$yaml" "$svg" "$png" "$DIR_DRAW/"
+  echo "  ✓ $DIR_DRAW/$kb.png"
+)
 
 ensure_draw_deps() {
   need keymap
+  keymap --version >/dev/null || die "Cannot run keymap. Check its Python interpreter or reinstall keymap-drawer."
   need inkscape
   ensure_file "$DRAW_CONFIG"
 

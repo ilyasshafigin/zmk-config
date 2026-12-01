@@ -68,7 +68,7 @@ layers:
   - \
   - /
   - $$mdi:apple-keyboard-shift$$
-  - Alt+$$mdi:keyboard-space$$
+  - AltGr+$$mdi:keyboard-space$$
   - num
   - {t: '$$mdi:transfer$$', type: trans}
   - alt
@@ -284,7 +284,7 @@ layers:
   - '['
   - ']'
   - $$mdi:apple-keyboard-shift$$
-  - Alt+$$mdi:keyboard-space$$
+  - AltGr+$$mdi:keyboard-space$$
   - {t: '$$mdi:minus-circle-outline$$', type: none}
   - {t: '$$mdi:transfer$$', type: trans}
   - {type: held}
