@@ -14,6 +14,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/battery.h>
 
 #include "peripheral.h"
+#include "charge_fill.h"
 #include "../widgets/output.h"
 #include "../widgets/battery.h"
 
@@ -21,22 +22,48 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 // Draw
 
+static struct charge_span unfilled(const struct status_state *state) {
+    if (state->charging) return (struct charge_span){0, 0};
+    return charge_unfilled_span(160, state->battery);
+}
+
+static void invert_unfilled(lv_obj_t *canvas, int x, const struct status_state *state) {
+    lv_draw_buf_t *buf = lv_canvas_get_draw_buf(canvas);
+    charge_invert_l8(buf->data, buf->header.w, buf->header.h, buf->header.stride, x,
+                     unfilled(state));
+    lv_obj_invalidate(canvas);
+}
+
+static void draw_fill(lv_obj_t *widget, const struct status_state *state) {
+    lv_obj_t *strip = lv_obj_get_child(widget, 0);
+    const struct charge_span span = unfilled(state);
+    if (span.start == span.end) {
+        lv_obj_add_flag(strip, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_set_pos(strip, span.start, 0);
+    lv_obj_set_size(strip, span.end - span.start, 68);
+    lv_obj_remove_flag(strip, LV_OBJ_FLAG_HIDDEN);
+}
+
 static void draw_top(lv_obj_t *widget, uint8_t cbuf[], const struct status_state *state) {
-    lv_obj_t *canvas = lv_obj_get_child(widget, 0);
+    lv_obj_t *canvas = lv_obj_get_child(widget, 1);
     draw_background(canvas, TOP_SIZE);
 
     draw_output_status(canvas, state);
 
     rotate_canvas(canvas, cbuf, TOP_SIZE);
+    invert_unfilled(canvas, 160 - TOP_SIZE, state);
 }
 
-static void draw_middle(lv_obj_t *widget, uint8_t charging_cbuf[], const struct status_state *state) {
-    lv_obj_t *canvas = lv_obj_get_child(widget, 1);
-    draw_battery_status(canvas, state);
-
-    lv_obj_t *charging = lv_obj_get_child(widget, 2);
-    draw_charging_status(charging, state);
-    rotate_canvas(charging, charging_cbuf, TOP_SIZE);
+static void draw_middle(lv_obj_t *widget, const struct status_state *state) {
+    lv_obj_t *canvas = lv_obj_get_child(widget, 2);
+    if (state->charging) {
+        draw_charging_status(canvas);
+    } else {
+        draw_battery_status(canvas, state);
+    }
+    invert_unfilled(canvas, 8, state);
 }
 
 // Battery status
@@ -49,7 +76,9 @@ static void set_battery_status(struct zmk_widget_screen *widget,
 
     widget->state.battery = state.level;
 
-    draw_middle(widget->obj, widget->charging_cbuf, &widget->state);
+    draw_fill(widget->obj, &widget->state);
+    draw_top(widget->obj, widget->cbuf, &widget->state);
+    draw_middle(widget->obj, &widget->state);
 }
 
 static void battery_status_update_cb(struct battery_status_state state) {
@@ -106,6 +135,14 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
     lv_obj_set_style_bg_color(widget->obj, LVGL_BACKGROUND, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(widget->obj, LV_OPA_COVER, LV_PART_MAIN);
 
+    /* Start with the existing full-charge palette until the first battery callback. */
+    widget->state.battery = 100;
+    lv_obj_t *strip = lv_obj_create(widget->obj);
+    lv_obj_remove_style_all(strip);
+    lv_obj_set_style_bg_color(strip, LVGL_FOREGROUND, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(strip, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_add_flag(strip, LV_OBJ_FLAG_HIDDEN);
+
     lv_obj_t *top = lv_canvas_create(widget->obj);
     lv_obj_align(top, LV_ALIGN_TOP_RIGHT, 0, 0);
     lv_canvas_set_buffer(top, widget->cbuf, TOP_SIZE, TOP_SIZE, CANVAS_COLOR_FORMAT);
@@ -116,11 +153,6 @@ int zmk_widget_screen_init(struct zmk_widget_screen *widget, lv_obj_t *parent) {
     lv_canvas_set_buffer(middle, widget->cbuf2, PERCENT_WIDTH, PERCENT_HEIGHT, CANVAS_COLOR_FORMAT);
     lv_canvas_fill_bg(middle, LVGL_BACKGROUND, LV_OPA_COVER);
 
-    /* Same native rotation as the connection icon: physical bolt starts at (50,5). */
-    lv_obj_t *charging = lv_canvas_create(widget->obj);
-    lv_obj_align(charging, LV_ALIGN_TOP_RIGHT, 0, 46);
-    lv_canvas_set_buffer(charging, widget->charging_cbuf, TOP_SIZE, TOP_SIZE, CANVAS_COLOR_FORMAT);
-    lv_canvas_fill_bg(charging, LVGL_BACKGROUND, LV_OPA_COVER);
     battery_renderer_init(widget->obj);
 
     sys_slist_append(&widgets, &widget->node);

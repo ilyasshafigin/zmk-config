@@ -2,11 +2,10 @@
 #include <stdio.h>
 #include "battery.h"
 #include "battery_fit.h"
+#include "charging_bolt.h"
 
 #define SOURCE_WIDTH 160
 #define SOURCE_HEIGHT 64
-
-LV_IMAGE_DECLARE(bolt);
 
 /* Shared only by display-work-queue callbacks, never by event producers. */
 static uint8_t source_cbuf[L8_BUFFER_SIZE(SOURCE_WIDTH, SOURCE_HEIGHT)]
@@ -44,11 +43,9 @@ void draw_battery_status(lv_obj_t *canvas, const struct status_state *state) {
     lv_obj_invalidate(canvas);
 }
 
-void draw_charging_status(lv_obj_t *canvas, const struct status_state *state) {
-    lv_canvas_fill_bg(canvas, LVGL_BACKGROUND, LV_OPA_COVER);
-    if (state->charging) {
-        lv_draw_image_dsc_t img_dsc;
-        lv_draw_image_dsc_init(&img_dsc);
-        canvas_draw_img(canvas, 4, 5, &bolt, &img_dsc);
-    }
+void draw_charging_status(lv_obj_t *canvas) {
+    lv_draw_buf_t *target = lv_canvas_get_draw_buf(canvas);
+    charging_bolt_render(target->data, target->header.w, target->header.h, target->header.stride,
+                         IS_ENABLED(CONFIG_NICE_VIEW_BATTERY_WIDGET_INVERTED));
+    lv_obj_invalidate(canvas);
 }

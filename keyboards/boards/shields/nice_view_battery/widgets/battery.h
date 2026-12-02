@@ -12,4 +12,4 @@ struct battery_status_state {
 
 void draw_battery_status(lv_obj_t *canvas, const struct status_state *state);
 void battery_renderer_init(lv_obj_t *parent);
-void draw_charging_status(lv_obj_t *canvas, const struct status_state *state);
+void draw_charging_status(lv_obj_t *canvas);
